@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robotics Grid Studio - Processing / p5.js</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- p5.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        darkBg: '#0f172a',
+                        cardBg: '#1e293b',
+                        accentBlue: '#3b82f6',
+                        processingGreen: '#22c55e',
+                    }
+                }
+            }
+        }</script>
+    <style>
+        /* Custom scrollbar for matrix viewers */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: #475569;
+            }
+        /* Canvas container positioning */
+        #p5-canvas-container canvas {
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="bg-darkBg text-slate-100 font-sans min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-cardBg border-b border-slate-700/60 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-blue-600 to-emerald-500 p-2.5 rounded-xl shadow-lg">
+                <i class="fa-solid font-mono text-xl text-white">⚙️</i>
+            </div>
+            <div>
+                <h1 class="font-bold text-xl tracking-tight text-white flex items-center gap-2">
+                    Robotics Grid Studio
+                    <span class="text-xs font-mono bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded border border-blue-500/30">p5.js / Processing</span>
+                </h1>
+                <p class="text-xs text-slate-400">Editor de Ocupação de Espaço, Exportador de Matrizes e Gerador de Código</p>
+            </div>
+        </div>
+
+        <!-- Quick Info Banner -->
+        <div class="flex items-center gap-4 text-xs text-slate-300 bg-slate-900/60 px-4 py-2 rounded-lg border border-slate-700/50">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Início (2)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> Alvo (3)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-800 border border-slate-600 inline-block"></span> Obstáculo (1)</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-white border border-slate-400 inline-block"></span> Livre (0)</div>
+        </div>
+    </header>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed top-20 right-6 z-50 transform translate-x-full transition-transform duration-300 ease-in-out bg-emerald-600 text-white px-4 py-3 rounded-lg shadow-xl flex items-center gap-2 text-sm font-medium">
+        <i class="fa-solid fa-check-circle text-lg"></i>
+        <span id="toast-message">Copiado para a área de transferência!</span>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-1 p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-[1920px] mx-auto w-full">
+
+        <!-- Left Panel: Controls & Canvas (5 cols on lg) -->
+        <section class="lg:col-span-5 flex flex-col gap-5">
+
+            <!-- Canvas Card -->
+            <div class="bg-cardBg rounded-2xl p-4 border border-slate-700/60 shadow-xl flex flex-col items-center">
+                <!-- Toolbar for Grid interaction -->
+                <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-700/60">
+                    <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-lg border border-slate-700">
+                        <button id="tool-obstacle" onclick="setTool('obstacle')" title="Desenhar Obstáculos (Clique/Arraste)" class="tool-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition bg-blue-600 text-white shadow">
+                            <i class="fa-solid fa-square text-slate-900"></i> Obstáculo
+                        </button>
+                        <button id="tool-erase" onclick="setTool('erase')" title="Borracha (Limpar Célula)" class="tool-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-eraser"></i> Livre
+                        </button>
+                        <button id="tool-start" onclick="setTool('start')" title="Mover Ponto Inicial" class="tool-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-play text-emerald-400"></i> Início
+                        </button>
+                        <button id="tool-goal" onclick="setTool('goal')" title="Mover Ponto Alvo" class="tool-btn px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-bullseye text-rose-400"></i> Alvo
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <button onclick="toggleGridLines()" title="Alternar Linhas da Grade" class="p-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                            <i class="fa-solid fa-border-all"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Processing p5.js Canvas Container -->
+                <div id="p5-canvas-container" class="relative w-full flex justify-center items-center bg-slate-950 p-2 rounded-xl border border-slate-800 min-h-[350px]">
+                    <!-- Canvas renders here via p5.js -->
+                </div>
+
+                <!-- Quick Grid Actions -->
+                <div class="w-full grid grid-cols-4 gap-2 mt-4">
+                    <button onclick="clearGrid()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition flex items-center justify-center gap-1 border border-slate-700">
+                        <i class="fa-solid fa-trash-can"></i> Limpar
+                    </button>
+                    <button onclick="generateRandomGrid()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition flex items-center justify-center gap-1 border border-slate-700">
+                        <i class="fa-solid fa-dice"></i> Aleatório
+                    </button>
+                    <button onclick="invertGrid()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition flex items-center justify-center gap-1 border border-slate-700">
+                        <i class="fa-solid fa-right-left"></i> Inverter
+                    </button>
+                    <button onclick="generateBorder()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition flex items-center justify-center gap-1 border border-slate-700">
+                        <i class="fa-regular fa-square"></i> Borda
+                    </button>
+                </div>
+            </div>
+
+            <!-- Configuration Card -->
+            <div class="bg-cardBg rounded-2xl p-5 border border-slate-700/60 shadow-xl space-y-4">
+                <h2 class="text-sm font-semibold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-blue-400"></i> Configurações da Grid & Valores
+                </h2>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Dimensão da Grid</label>
+                        <select id="grid-size-select" onchange="changeGridSize(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+                            <option value="10">10 x 10 Células</option>
+                            <option value="15">15 x 15 Células</option>
+                            <option value="20" selected>20 x 20 Células</option>
+                            <option value="25">25 x 25 Células</option>
+                            <option value="30">30 x 30 Células</option>
+                            <option value="100">100 x 100 Células</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Preset de Ruído</label>
+                        <input type="range" id="random-density" min="10" max="50" value="25" class="w-full accent-blue-500 mt-2">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                            <span>Pouco (10%)</span>
+                            <span>Médio (25%)</span>
+                            <span>Denso (50%)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Matrix Mapping Values -->
+                <div class="pt-3 border-t border-slate-700/60">
+                    <label class="block text-xs font-medium text-slate-400 mb-2">Mapeamento de Valores da Matriz</label>
+                    <div class="grid grid-cols-4 gap-2 text-xs">
+                        <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+                            <span class="text-[10px] text-slate-400 block mb-1">Espaço Livre</span>
+                            <input type="number" id="val-free" value="0" onchange="updateMatrixValues()" class="w-full bg-slate-800 text-center font-mono py-1 rounded text-emerald-400 font-bold border border-slate-700">
+                        </div>
+                        <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+                            <span class="text-[10px] text-slate-400 block mb-1">Obstáculo</span>
+                            <input type="number" id="val-obstacle" value="1" onchange="updateMatrixValues()" class="w-full bg-slate-800 text-center font-mono py-1 rounded text-slate-300 font-bold border border-slate-700">
+                        </div>
+                        <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+                            <span class="text-[10px] text-slate-400 block mb-1">Início (S)</span>
+                            <input type="number" id="val-start" value="2" onchange="updateMatrixValues()" class="w-full bg-slate-800 text-center font-mono py-1 rounded text-blue-400 font-bold border border-slate-700">
+                        </div>
+                        <div class="bg-slate-900 p-2 rounded-lg border border-slate-700">
+                            <span class="text-[10px] text-slate-400 block mb-1">Alvo (G)</span>
+                            <input type="number" id="val-goal" value="3" onchange="updateMatrixValues()" class="w-full bg-slate-800 text-center font-mono py-1 rounded text-rose-400 font-bold border border-slate-700">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Panel: Matrix & Code Exporters (7 cols on lg) -->
+        <section class="lg:col-span-7 flex flex-col gap-5">
+
+            <div class="bg-cardBg rounded-2xl border border-slate-700/60 shadow-xl flex flex-col flex-1 overflow-hidden">
+
+                <!-- Tab Navigation Header -->
+                <div class="flex items-center justify-between border-b border-slate-700/60 bg-slate-900/60 px-4 pt-3 gap-2 overflow-x-auto">
+                    <div class="flex gap-2">
+                        <button id="tab-cpp" onclick="switchTab('cpp')" class="tab-btn active px-4 py-2.5 text-xs font-semibold rounded-t-lg transition flex items-center gap-2 border-b-2 border-blue-500 bg-cardBg text-blue-400">
+                            <i class="fa-solid fa-code"></i> C / C++ Array
+                        </button>
+                        <button id="tab-python" onclick="switchTab('python')" class="tab-btn px-4 py-2.5 text-xs font-semibold rounded-t-lg transition flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+                            <i class="fa-brands fa-python"></i> Python NumPy
+                        </button>
+                        <button id="tab-raw" onclick="switchTab('raw')" class="tab-btn px-4 py-2.5 text-xs font-semibold rounded-t-lg transition flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-file-csv"></i> CSV / Texto
+                        </button>
+                        <button id="tab-json" onclick="switchTab('json')" class="tab-btn px-4 py-2.5 text-xs font-semibold rounded-t-lg transition flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+                            <i class="fa-solid fa-brackets-curly"></i> JSON Format
+                        </button>
+                        <button id="tab-processing" onclick="switchTab('processing')" class="tab-btn px-4 py-2.5 text-xs font-semibold rounded-t-lg transition flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 bg-emerald-950/30">
+                            <i class="fa-solid fa-laptop-code text-emerald-400"></i> Code Processing (Java)
+                        </button>
+                    </div>
+
+                    <!-- Action buttons for active code tab -->
+                    <div class="flex items-center gap-2 pb-2">
+                        <button onclick="copyActiveCode()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5 shadow-md">
+                            <i class="fa-regular fa-copy"></i> Copiar
+                        </button>
+                        <button onclick="downloadActiveCode()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-medium rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> Baixar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Code View Container -->
+                <div class="p-4 flex-1 flex flex-col bg-slate-950 relative min-h-[400px]">
+                    <pre class="flex-1 font-mono text-xs text-slate-300 leading-relaxed overflow-auto p-4 rounded-xl bg-slate-900 border border-slate-800 shadow-inner select-all" id="code-output">// Carregando matriz...</pre>
+                </div>
+
+                <!-- Export Status & Meta Footer -->
+                <div class="bg-slate-900/80 px-5 py-3 border-t border-slate-700/60 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2">
+                    <div class="flex items-center gap-4">
+                        <span>Status: <strong class="text-emerald-400 font-mono">Sincronizado</strong></span>
+                        <span>Células Totais: <strong id="total-cells-count" class="text-slate-200 font-mono">400</strong></span>
+                        <span>Obstáculos: <strong id="obstacle-count" class="text-slate-200 font-mono">0</strong></span>
+                    </div>
+                    <div class="text-[11px] text-slate-500">
+                        Pronto para salvar e importar no ROS, Arduino ou Processing IDE.
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-cardBg border-t border-slate-700/60 py-3 px-6 text-center text-xs text-slate-500">
+        Robotics Grid Studio &copy; Ferramenta para Modelagem de Grids e Algoritmos de Robótica Móvel.
+    </footer>
+
+    <!-- Application Script -->
+    <script>// --- Grid State Variables ---
+        let cols = 20;
+        let rows = 20;
+        let grid = [];
+
+        // Coordinates for Start and Goal (Col, Row)
+        let startPos = { x: 1, y: 1 };
+        let goalPos = { x: 18, y: 18 };
+
+        // Interaction state
+        let currentTool = 'obstacle'; // 'obstacle', 'erase', 'start', 'goal'
+        let showGridLines = true;
+        let isDrawing = false;
+        let activeTab = 'cpp';
+
+        // Matrix custom numeric values mapping
+        let valFree = 0;
+        let valObstacle = 1;
+        let valStart = 2;
+        let valGoal = 3;
+
+        // p5.js Instance setup
+        const sketch = (p) => {
+            let cellSize;
+
+            p.setup = () => {
+                const container = document.getElementById('p5-canvas-container');
+                const size = Math.min(container.clientWidth - 16, 480);
+                const canvas = p.createCanvas(size, size);
+                canvas.parent('p5-canvas-container');
+
+                initGrid();
+                calculateCellSize();
+                p.strokeWeight(1);
+            };
+
+            function calculateCellSize() {
+                cellSize = p.width / cols;
+            }
+
+            p.windowResized = () => {
+                const container = document.getElementById('p5-canvas-container');
+                const size = Math.min(container.clientWidth - 16, 480);
+                p.resizeCanvas(size, size);
+                calculateCellSize();
+            };
+
+            p.draw = () => {
+                p.background(15, 23, 42); // Match darkBg
+
+                // Handle Continuous Drag Painting
+                if (p.mouseIsPressed && isMouseOverCanvas(p)) {
+                    handleCellClick(p);
+                }
+
+                // Render Grid Cells
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        let x = c * cellSize;
+                        let y = r * cellSize;
+
+                        // Cell Coloring
+                        if (c === startPos.x && r === startPos.y) {
+                            p.fill(34, 197, 94); // Start: Green
+                        } else if (c === goalPos.x && r === goalPos.y) {
+                            p.fill(244, 63, 94); // Goal: Red
+                        } else if (grid[r][c] === 1) {
+                            p.fill(30, 41, 59); // Obstacle: Dark Slate
+                        } else {
+                            p.fill(255, 255, 255); // Free: White
+                        }
+
+                        if (showGridLines) {
+                            p.stroke(203, 213, 225, 120); // Grid border stroke
+                        } else {
+                            p.noStroke();
+                        }
+
+                        p.rect(x, y, cellSize, cellSize, 2);
+
+                        // Draw Start (S) and Goal (G) text indicators
+                        if (c === startPos.x && r === startPos.y) {
+                            p.fill(255);
+                            p.textAlign(p.CENTER, p.CENTER);
+                            p.textSize(cellSize * 0.5);
+                            p.textStyle(p.BOLD);
+                            p.text('S', x + cellSize / 2, y + cellSize / 2);
+                        } else if (c === goalPos.x && r === goalPos.y) {
+                            p.fill(255);
+                            p.textAlign(p.CENTER, p.CENTER);
+                            p.textSize(cellSize * 0.5);
+                            p.textStyle(p.BOLD);
+                            p.text('G', x + cellSize / 2, y + cellSize / 2);
+                        }
+                    }
+                }
+            };
+
+            p.mousePressed = () => {
+                if (isMouseOverCanvas(p)) {
+                    handleCellClick(p);
+                }
+            };
+
+            function isMouseOverCanvas(p) {
+                return p.mouseX >= 0 && p.mouseX < p.width && p.mouseY >= 0 && p.mouseY < p.height;
+            }
+
+            function handleCellClick(p) {
+                let c = Math.floor(p.mouseX / cellSize);
+                let r = Math.floor(p.mouseY / cellSize);
+
+                if (c >= 0 && c < cols && r >= 0 && r < rows) {
+                    if (currentTool === 'start') {
+                        if (c !== goalPos.x || r !== goalPos.y) {
+                            startPos = { x: c, y: r };
+                            grid[r][c] = 0; // Ensure start space is free of obstacle
+                        }
+                    } else if (currentTool === 'goal') {
+                        if (c !== startPos.x || r !== startPos.y) {
+                            goalPos = { x: c, y: r };
+                            grid[r][c] = 0; // Ensure goal space is free of obstacle
+                        }
+                    } else if (currentTool === 'obstacle') {
+                        if ((c !== startPos.x || r !== startPos.y) && (c !== goalPos.x || r !== goalPos.y)) {
+                            grid[r][c] = 1;
+                        }
+                    } else if (currentTool === 'erase') {
+                        grid[r][c] = 0;
+                    }
+                    updateExports();
+                }
+            }
+        };
+
+        // Instantiate p5
+        let p5Instance = new p5(sketch);
+
+        // --- Grid Logic Functions ---
+        function initGrid() {
+            grid = [];
+            for (let r = 0; r < rows; r++) {
+                let row = [];
+                for (let c = 0; c < cols; c++) {
+                    row.push(0);
+                }
+                grid.push(row);
+            }
+            updateExports();
+        }
+
+        function changeGridSize(newSize) {
+            cols = parseInt(newSize);
+            rows = parseInt(newSize);
+
+            // Adjust start/goal if out of bounds
+            startPos = { x: 1, y: 1 };
+            goalPos = { x: cols - 2, y: rows - 2 };
+
+            initGrid();
+            if (p5Instance) {
+                p5Instance.windowResized();
+            }
+        }
+
+        function setTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+                btn.classList.add('text-slate-400');
+            });
+
+            const activeBtn = document.getElementById(`tool-${tool}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-400');
+                activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
+            }
+        }
+
+        function toggleGridLines() {
+            showGridLines = !showGridLines;
+        }
+
+        function clearGrid() {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    grid[r][c] = 0;
+                }
+            }
+            updateExports();
+        }
+
+        function generateRandomGrid() {
+            clearGrid();
+            const density = parseInt(document.getElementById('random-density').value) / 100;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if ((c === startPos.x && r === startPos.y) || (c === goalPos.x && r === goalPos.y)) {
+                        continue;
+                    }
+                    if (Math.random() < density) {
+                        grid[r][c] = 1;
+                    }
+                }
+            }
+            updateExports();
+        }
+
+        function invertGrid() {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if ((c === startPos.x && r === startPos.y) || (c === goalPos.x && r === goalPos.y)) {
+                        continue;
+                    }
+                    grid[r][c] = grid[r][c] === 1 ? 0 : 1;
+                }
+            }
+            updateExports();
+        }
+
+        function generateBorder() {
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (r === 0 || r === rows - 1 || c === 0 || c === cols - 1) {
+                        if ((c !== startPos.x || r !== startPos.y) && (c !== goalPos.x || r !== goalPos.y)) {
+                            grid[r][c] = 1;
+                        }
+                    }
+                }
+            }
+            updateExports();
+        }
+
+        function updateMatrixValues() {
+            valFree = parseInt(document.getElementById('val-free').value) || 0;
+            valObstacle = parseInt(document.getElementById('val-obstacle').value) || 1;
+            valStart = parseInt(document.getElementById('val-start').value) || 2;
+            valGoal = parseInt(document.getElementById('val-goal').value) || 3;
+            updateExports();
+        }
+
+        // Generate Export Matrix Array based on Mapping Values
+        function getComputedMatrix() {
+            let matrix = [];
+            let obstacleCount = 0;
+
+            for (let r = 0; r < rows; r++) {
+                let row = [];
+                for (let c = 0; c < cols; c++) {
+                    if (c === startPos.x && r === startPos.y) {
+                        row.push(valStart);
+                    } else if (c === goalPos.x && r === goalPos.y) {
+                        row.push(valGoal);
+                    } else if (grid[r][c] === 1) {
+                        row.push(valObstacle);
+                        obstacleCount++;
+                    } else {
+                        row.push(valFree);
+                    }
+                }
+                matrix.push(row);
+            }
+
+            // Update stats
+            document.getElementById('total-cells-count').innerText = cols * rows;
+            document.getElementById('obstacle-count').innerText = obstacleCount;
+
+            return matrix;
+        }
+
+        // --- Code Exporters ---
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-blue-500', 'bg-cardBg', 'text-blue-400');
+                btn.classList.add('border-transparent', 'text-slate-400');
+            });
+
+            const currentTabBtn = document.getElementById(`tab-${tab}`);
+            if (currentTabBtn) {
+                currentTabBtn.classList.remove('border-transparent', 'text-slate-400');
+                currentTabBtn.classList.add('active', 'border-blue-500', 'bg-cardBg', 'text-blue-400');
+            }
+
+            updateExports();
+        }
+
+        function updateExports() {
+            const matrix = getComputedMatrix();
+            const outputElement = document.getElementById('code-output');
+
+            if (activeTab === 'cpp') {
+                outputElement.innerText = generateCPPCode(matrix);
+            } else if (activeTab === 'python') {
+                outputElement.innerText = generatePythonCode(matrix);
+            } else if (activeTab === 'raw') {
+                outputElement.innerText = generateCSVCode(matrix);
+            } else if (activeTab === 'json') {
+                outputElement.innerText = generateJSONCode(matrix);
+            } else if (activeTab === 'processing') {
+                outputElement.innerText = generateProcessingCode(matrix);
+            }
+        }
+
+        function generateCPPCode(matrix) {
+            let cpp = `// Grid de Robótica - C/C++ Matriz 2D (${rows}x${cols})\n`;
+            cpp += `// Legenda: Free = ${valFree}, Obstacle = ${valObstacle}, Start = ${valStart}, Goal = ${valGoal}\n\n`;
+            cpp += `#define ROWS ${rows}\n`;
+            cpp += `#define COLS ${cols}\n\n`;
+            cpp += `const int grid[ROWS][COLS] = {\n`;
+            for (let r = 0; r < rows; r++) {
+                cpp += `  { ${matrix[r].join(', ')} }${r === rows - 1 ? '' : ','}\n`;
+            }
+            cpp += `};\n`;
+            return cpp;
+        }
+
+        function generatePythonCode(matrix) {
+            let py = `# Grid de Robótica - Python NumPy Array (${rows}x${cols})\n`;
+            py += `# Legenda: Free = ${valFree}, Obstacle = ${valObstacle}, Start = ${valStart}, Goal = ${valGoal}\n\n`;
+            py += `import numpy as np\n\n`;
+            py += `grid = np.array([\n`;
+            for (let r = 0; r < rows; r++) {
+                py += `    [${matrix[r].join(', ')}]${r === rows - 1 ? '' : ','}\n`;
+            }
+            py += `])\n\n`;
+            py += `start_pos = (${startPos.y}, ${startPos.x}) # (row, col)\n`;
+            py += `goal_pos = (${goalPos.y}, ${goalPos.x})   # (row, col)\n`;
+            return py;
+        }
+
+        function generateCSVCode(matrix) {
+            return matrix.map(row => row.join(',')).join('\n');
+        }
+
+        function generateJSONCode(matrix) {
+            const data = {
+                metadata: {
+                    rows: rows,
+                    cols: cols,
+                    start: { row: startPos.y, col: startPos.x },
+                    goal: { row: goalPos.y, col: goalPos.x },
+                    values: { free: valFree, obstacle: valObstacle, start: valStart, goal: valGoal }
+                },
+                grid: matrix
+            };
+            return JSON.stringify(data, null, 2);
+        }
+
+        function generateProcessingCode(matrix) {
+            let pCode = `// Code Nativo Processing (Java) para Carregar e Desenhar esta Grid
+// Copie e cole este código diretamente na IDE do Processing!
+
+int cols = ${cols};
+int rows = ${rows};
+int cellSize = 25;
+
+// Matriz do Mapa
+int[][] grid = {\n`;
+
+            for (let r = 0; r < rows; r++) {
+                pCode += `  { ${matrix[r].join(', ')} }${r === rows - 1 ? '' : ','}\n`;
+            }
+
+            pCode += `};
+
+void setup() {
+  size(${cols * 25}, ${rows * 25});
+  noLoop();
+}
+
+void draw() {
+  background(255);
+  for (int r = 0; r < rows; r++) {
+    for (int c = 0; c < cols; c++) {
+      int val = grid[r][c];
+
+      if (val == ${valStart}) {
+        fill(34, 197, 94); // Verde (Início)
+      } else if (val == ${valGoal}) {
+        fill(244, 63, 94); // Vermelho (Alvo)
+      } else if (val == ${valObstacle}) {
+        fill(30, 41, 59);  // Escuro (Obstáculo)
+      } else {
+        fill(255);        // Branco (Livre)
+      }
+
+      stroke(200);
+      rect(c * cellSize, r * cellSize, cellSize, cellSize);
+    }
+  }
+}
+`;
+            return pCode;
+        }
+
+        // --- Clipboard & Download Helper Functions ---
+        function copyActiveCode() {
+            const codeText = document.getElementById('code-output').innerText;
+
+            // Clipboard fallback logic
+            const textarea = document.createElement('textarea');
+            textarea.value = codeText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('Código copiado para a área de transferência!');
+        }
+
+        function downloadActiveCode() {
+            const codeText = document.getElementById('code-output').innerText;
+            let filename = `robotics_grid_${cols}x${rows}`;
+            let mimeType = 'text/plain';
+
+            if (activeTab === 'cpp') filename += '.cpp';
+            else if (activeTab === 'python') filename += '.py';
+            else if (activeTab === 'raw') filename += '.csv';
+            else if (activeTab === 'json') { filename += '.json'; mimeType = 'application/json'; }
+            else if (activeTab === 'processing') filename += '.pde';
+
+            const blob = new Blob([codeText], { type: mimeType });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(link.href);
+
+            showToast(`Arquivo ${filename} baixado com sucesso!`);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            toastMessage.innerText = message;
+            toast.classList.remove('translate-x-full');
+
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+            }, 3000);
+        }</script>
+</body>
+</html>
