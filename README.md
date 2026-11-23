@@ -1,1 +1,1 @@
-# Avaliacao-Algoritmos-de-Planejamento-de-Trajet-ria
+# Avaliacao-Algoritmos-de-Planejamento-de-Trajetoria
