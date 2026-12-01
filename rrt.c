@@ -24,12 +24,12 @@
 #include <stdbool.h>
 #include <time.h>
 
- /* ================================================================== */
- /*  1) MAPA: COLE AQUI A MATRIZ EXPORTADA PELO GERADOR (aba C/C++)     */
- /*     Troque tudo entre as linhas "INICIO" e "FIM" pela sua matriz.   */
- /*     Nenhuma outra parte do codigo precisa ser alterada.             */
- /* ================================================================== */
- /* ----- INICIO DA MATRIZ ----- */
+/* ================================================================== */
+/*  1) MAPA: COLE AQUI A MATRIZ EXPORTADA PELO GERADOR (aba C/C++)     */
+/*     Troque tudo entre as linhas "INICIO" e "FIM" pela sua matriz.   */
+/*     Nenhuma outra parte do codigo precisa ser alterada.             */
+/* ================================================================== */
+/* ----- INICIO DA MATRIZ ----- */
 #define ROWS 20
 #define COLS 20
 const int grid[ROWS][COLS] = {
@@ -82,12 +82,12 @@ typedef struct {
  * Para voltar:  linha = numero / COLUNAS   e   coluna = numero % COLUNAS
  */
 
- /* ================================================================== */
- /*  2) FUNCOES AUXILIARES                                              */
- /* ================================================================== */
+/* ================================================================== */
+/*  2) FUNCOES AUXILIARES                                              */
+/* ================================================================== */
 
- /* Procura na matriz a celula com o valor dado (ex.: 2 = inicio). */
-bool achar_posicao(int valor, Posicao* posicao) {
+/* Procura na matriz a celula com o valor dado (ex.: 2 = inicio). */
+bool achar_posicao(int valor, Posicao *posicao) {
     for (int linha = 0; linha < LINHAS; linha++)
         for (int coluna = 0; coluna < COLUNAS; coluna++)
             if (grid[linha][coluna] == valor) {
@@ -101,8 +101,8 @@ bool achar_posicao(int valor, Posicao* posicao) {
 /* A celula existe (esta dentro da matriz) e nao e parede? */
 bool celula_livre(int linha, int coluna) {
     return linha >= 0 && linha < LINHAS &&
-        coluna >= 0 && coluna < COLUNAS &&
-        grid[linha][coluna] != VALOR_OBSTACULO;
+           coluna >= 0 && coluna < COLUNAS &&
+           grid[linha][coluna] != VALOR_OBSTACULO;
 }
 
 /* ================================================================== */
@@ -111,7 +111,7 @@ bool celula_livre(int linha, int coluna) {
 
 /* Desenha o mapa: # parede, . livre, S inicio, G alvo, * percurso.
  * Cada celula usa 2 caracteres para o desenho ficar mais quadrado no terminal. */
-static void imprimir_mapa(const char mapa[LINHAS][COLUNAS]) {
+static void imprimir_mapa(char mapa[LINHAS][COLUNAS]) {
     for (int linha = 0; linha < LINHAS; linha++) {
         for (int coluna = 0; coluna < COLUNAS; coluna++) {
             putchar(mapa[linha][coluna]);
@@ -126,14 +126,14 @@ static void imprimir_mapa(const char mapa[LINHAS][COLUNAS]) {
  * sequencia de posicoes (linha,coluna) percorridas pelo robo.
  * Se nao existir trajetoria valida, informa isso.
  */
-void imprimir_percurso(bool achou, const int* caminho, int qtd_caminho) {
+void imprimir_percurso(bool achou, const int *caminho, int qtd_caminho) {
     /* Monta o desenho: numeros da matriz viram letras */
     char mapa[LINHAS][COLUNAS];
     for (int linha = 0; linha < LINHAS; linha++)
         for (int coluna = 0; coluna < COLUNAS; coluna++)
             mapa[linha][coluna] = grid[linha][coluna] == VALOR_OBSTACULO ? '#' :
-            grid[linha][coluna] == VALOR_INICIO ? 'S' :
-            grid[linha][coluna] == VALOR_ALVO ? 'G' : '.';
+                                  grid[linha][coluna] == VALOR_INICIO    ? 'S' :
+                                  grid[linha][coluna] == VALOR_ALVO      ? 'G' : '.';
 
     if (achou)
         for (int i = 1; i < qtd_caminho - 1; i++)   /* sem sobrescrever S e G */
@@ -185,8 +185,8 @@ typedef struct {
  *           "qtd_caminho" = quantas celulas; "nos_na_arvore" = posicoes visitadas
  *           (nos criados); "iteracoes" = quantas tentativas foram feitas.
  */
-bool rrt(Posicao inicio, Posicao alvo, int* caminho, int* qtd_caminho,
-    int* nos_na_arvore, int* iteracoes) {
+bool rrt(Posicao inicio, Posicao alvo, int *caminho, int *qtd_caminho,
+         int *nos_na_arvore, int *iteracoes) {
     static NoArvore arvore[TOTAL_CELULAS];
     static bool na_arvore[LINHAS][COLUNAS];   /* esta celula ja virou no da arvore? */
     int total_nos = 0;
@@ -214,11 +214,10 @@ bool rrt(Posicao inicio, Posicao alvo, int* caminho, int* qtd_caminho,
         /* a) sorteia um ponto do mapa (as vezes, o proprio alvo) */
         int amostra_linha, amostra_coluna;
         if (rand() % 100 < CHANCE_ALVO_PERCENT) {
-            amostra_linha = alvo.linha;
+            amostra_linha  = alvo.linha;
             amostra_coluna = alvo.coluna;
-        }
-        else {
-            amostra_linha = rand() % LINHAS;
+        } else {
+            amostra_linha  = rand() % LINHAS;
             amostra_coluna = rand() % COLUNAS;
         }
 
@@ -226,7 +225,7 @@ bool rrt(Posicao inicio, Posicao alvo, int* caminho, int* qtd_caminho,
         int mais_proximo = 0;
         int menor_distancia = INFINITO;
         for (int i = 0; i < total_nos; i++) {
-            int dif_linha = amostra_linha - arvore[i].linha;
+            int dif_linha  = amostra_linha  - arvore[i].linha;
             int dif_coluna = amostra_coluna - arvore[i].coluna;
             int distancia = dif_linha * dif_linha + dif_coluna * dif_coluna;
             if (distancia < menor_distancia) {
@@ -236,14 +235,14 @@ bool rrt(Posicao inicio, Posicao alvo, int* caminho, int* qtd_caminho,
         }
 
         /* c) da UM passo (uma celula, em uma das 4 direcoes) rumo ao ponto */
-        int dif_linha = amostra_linha - arvore[mais_proximo].linha;
+        int dif_linha  = amostra_linha  - arvore[mais_proximo].linha;
         int dif_coluna = amostra_coluna - arvore[mais_proximo].coluna;
         if (dif_linha == 0 && dif_coluna == 0) continue;   /* a amostra caiu em cima do no */
 
-        int nova_linha = arvore[mais_proximo].linha;
+        int nova_linha  = arvore[mais_proximo].linha;
         int nova_coluna = arvore[mais_proximo].coluna;
         if (abs(dif_linha) >= abs(dif_coluna))             /* anda no eixo em que falta mais */
-            nova_linha += (dif_linha > 0) ? 1 : -1;
+            nova_linha  += (dif_linha  > 0) ? 1 : -1;
         else
             nova_coluna += (dif_coluna > 0) ? 1 : -1;
 
@@ -252,9 +251,9 @@ bool rrt(Posicao inicio, Posicao alvo, int* caminho, int* qtd_caminho,
         if (na_arvore[nova_linha][nova_coluna])     continue;
 
         /* e) cresce um galho novo */
-        arvore[total_nos].linha = nova_linha;
+        arvore[total_nos].linha  = nova_linha;
         arvore[total_nos].coluna = nova_coluna;
-        arvore[total_nos].pai = mais_proximo;
+        arvore[total_nos].pai    = mais_proximo;
         na_arvore[nova_linha][nova_coluna] = true;
         total_nos++;
 
@@ -290,14 +289,14 @@ int main(void) {
 
     if (!achar_posicao(VALOR_INICIO, &inicio) || !achar_posicao(VALOR_ALVO, &alvo)) {
         printf("Erro: a matriz precisa ter um inicio (%d) e um alvo (%d).\n",
-            VALOR_INICIO, VALOR_ALVO);
+               VALOR_INICIO, VALOR_ALVO);
         return 1;
     }
-    srand(SEMENTE_FIXA ? (unsigned)SEMENTE_FIXA : (unsigned)time(NULL));
+    srand(SEMENTE_FIXA ? (unsigned) SEMENTE_FIXA : (unsigned) time(NULL));
 
     printf("Algoritmo: RRT | Mapa %dx%d\n", LINHAS, COLUNAS);
     printf("Inicio: (linha %d, coluna %d)  |  Alvo: (linha %d, coluna %d)\n\n",
-        inicio.linha, inicio.coluna, alvo.linha, alvo.coluna);
+           inicio.linha, inicio.coluna, alvo.linha, alvo.coluna);
 
     int caminho[TOTAL_CELULAS];
     int qtd_caminho = 0, nos_na_arvore = 0, iteracoes = 0;
