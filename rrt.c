@@ -115,7 +115,7 @@ static void imprimir_mapa(char mapa[LINHAS][COLUNAS]) {
     for (int linha = 0; linha < LINHAS; linha++) {
         for (int coluna = 0; coluna < COLUNAS; coluna++) {
             putchar(mapa[linha][coluna]);
-            putchar(mapa[linha][coluna]);
+            putchar(' ');
         }
         putchar('\n');
     }
